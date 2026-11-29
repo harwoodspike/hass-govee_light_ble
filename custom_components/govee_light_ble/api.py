@@ -77,6 +77,11 @@ class GoveeAPI:
             if self._client is client:
                 self._client = None
                 self._connected_at = None
+            # bleak only closes its D-Bus connection in disconnect(); without this,
+            # every device-initiated disconnect leaks one system bus connection.
+            self._hass.async_create_background_task(
+                client.disconnect(), "govee_ble_close_bus"
+            )
 
         connectable_device = bluetooth.async_ble_device_from_address(
             self._hass, self.address, connectable=True
@@ -99,6 +104,9 @@ class GoveeAPI:
                 pass
             raise
         self._connected_at = datetime.now()
+        # The LED needs a moment after connecting, otherwise the first
+        # request (power state) is dropped.
+        await asyncio.sleep(0.8)
 
     async def _transmitPacket(self, packet: LedPacket):
         """ transmit the actiual packet """
