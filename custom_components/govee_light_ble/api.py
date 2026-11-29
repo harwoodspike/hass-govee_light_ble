@@ -104,6 +104,9 @@ class GoveeAPI:
                 pass
             raise
         self._connected_at = datetime.now()
+        # The LED needs a moment after connecting, otherwise the first
+        # request (power state) is dropped.
+        await asyncio.sleep(0.8)
 
     async def _transmitPacket(self, packet: LedPacket):
         """ transmit the actiual packet """
